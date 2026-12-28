@@ -1,0 +1,57 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Dashboard SPMB YPDI</title><style>
+body{margin:0;background:#FAF8F2;color:#14261F;font:15px/1.5 system-ui,sans-serif}header{background:#0B4D3B;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+main{padding:16px;max-width:1100px;margin:auto}.k{background:#fff;border:1px solid #E7E2D3;border-radius:14px;padding:16px;margin-bottom:14px}
+input,select,button{min-height:44px;border:1px solid #CFCBBE;border-radius:10px;padding:0 12px;font:inherit;background:#fff}button{background:#D4AF37;border:0;font-weight:700;cursor:pointer}
+.r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.t{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid #E7E2D3;white-space:nowrap}
+#pie{width:90px;height:90px;border-radius:50%}[hidden]{display:none!important}
+</style></head><body>
+<header><b>Dashboard SPMB</b><button id="keluar" hidden>Keluar</button></header><main>
+<p id="msg" role="status"></p>
+<form id="login" class="k r"><input name="email" type="email" placeholder="Email" required><input name="sandi" type="password" placeholder="Kata sandi" required><button>Masuk</button></form>
+<div id="app" hidden>
+<div class="k"><b id="ringkas"></b><div class="r"><div id="pie"></div><span id="jk"></span></div><p>Pendaftar per hari (14 hari terakhir yang ada data)</p><svg id="garis" viewBox="0 0 300 80" width="100%" height="120" preserveAspectRatio="none"></svg><small id="rentang"></small></div>
+<div class="k"><div class="r"><input id="cari" placeholder="Cari nama atau nomor"><select id="fu"><option value="">Semua unit</option></select><select id="fs"><option value="">Semua status</option></select><button id="csv">Ekspor CSV</button><button id="muat">Muat ulang</button></div>
+<div class="t"><table><thead><tr><th>Nomor<th>Nama<th>Unit<th>WhatsApp<th>Status<th>Aksi</tr></thead><tbody id="tb"></tbody></table></div></div>
+<dialog id="dlg" class="k"><div id="isi"></div><form method="dialog"><button>Tutup</button></form></dialog>
+</div></main>
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycbx6iXG9w76S8U89xTD9IjggRO3BvtHdbyQGEs53jmgJC7XTjomcKY7TT4LmJpFbVysRAg/exec';
+const $=s=>document.querySelector(s),ST=['Belum Verifikasi','Lulus','Cadangan'];
+let token='',data=[],peran='';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(b){
+  if(!API_URL){$('#msg').textContent='API_URL belum diisi.';return null}
+  $('#msg').textContent='Memproses…';
+  try{const j=await(await fetch(API_URL,{method:'POST',body:JSON.stringify({token,...b})})).json();
+    $('#msg').textContent=j.ok?'':j.pesan;if(j.keluar)tampil(false);return j.ok?j:null}
+  catch(e){$('#msg').textContent='Gagal terhubung. Coba lagi.';return null}
+}
+function tampil(m){$('#login').hidden=m;$('#app').hidden=$('#keluar').hidden=!m;if(!m){token='';data=[];$('#tb').innerHTML='';$('#isi').innerHTML=''}}
+async function muat(){const j=await api({action:'daftarPendaftar'});if(!j)return;data=j.data;peran=j.peran;
+  const u=$('#fu').value;$('#fu').innerHTML='<option value="">Semua unit</option>'+[...new Set(data.map(d=>d.unit))].map(x=>`<option>${esc(x)}</option>`).join('');$('#fu').value=u;render()}
+const saring=()=>{const q=$('#cari').value.toLowerCase(),u=$('#fu').value,s=$('#fs').value;
+  return data.filter(d=>(d.nama+d.nomor).toLowerCase().includes(q)&&(!u||d.unit===u)&&(!s||d.status===s))};
+function render(){const r=saring();
+  $('#ringkas').textContent=`Total ${r.length} · `+ST.map(s=>s+': '+r.filter(d=>d.status===s).length).join(' · ');
+  const l=r.filter(d=>d.jk==='L').length,p=r.filter(d=>d.jk==='P').length,pl=l+p?l/(l+p)*100:0;
+  $('#pie').style.background=l+p?`conic-gradient(#0B4D3B ${pl}%,#D4AF37 0)`:'#ddd';$('#jk').textContent=`Laki-laki (hijau): ${l}, Perempuan (emas): ${p}`;
+  const h={};r.forEach(d=>{const t=d.waktu.slice(0,10);h[t]=(h[t]||0)+1});
+  const k=Object.keys(h).sort().slice(-14),mx=Math.max(1,...k.map(x=>h[x]));
+  const pt=k.map((x,i)=>[k.length>1?i*300/(k.length-1):150,75-h[x]/mx*70]);
+  $('#garis').innerHTML=`<polyline fill="none" stroke="#0B4D3B" stroke-width="2" points="${pt.join(' ')}"/>`+pt.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="3"/>`).join('');
+  $('#rentang').textContent=k.length?`${k[0]} s.d. ${k.at(-1)}, tertinggi ${mx}`:'Belum ada data.';
+  $('#tb').innerHTML=r.map(d=>`<tr data-n="${esc(d.nomor)}"><td>${esc(d.nomor)}<td>${esc(d.nama)}<td>${esc(d.unit)}<td>${esc(d.wa)}<td><select aria-label="Status">${ST.map(s=>`<option${s===d.status?' selected':''}>${s}</option>`).join('')}</select><td><button data-a="lihat">Detail</button> ${peran==='super'?'<button data-a="hapus">Hapus</button>':''}`).join('')||'<tr><td colspan="6">Belum ada pendaftar yang cocok.'}
+$('#login').onsubmit=async e=>{e.preventDefault();const f=e.target,j=await api({action:'login',email:f.email.value,sandi:f.sandi.value});if(j){token=j.token;f.reset();tampil(true);muat()}};
+$('#keluar').onclick=()=>{api({action:'logout'});tampil(false)};
+$('#muat').onclick=muat;['cari','fu','fs'].forEach(i=>$('#'+i).oninput=render);
+$('#fs').innerHTML+=ST.map(s=>`<option>${s}</option>`).join('');
+$('#tb').onchange=async e=>{const n=e.target.closest('tr').dataset.n;await api({action:'status',nomor:n,status:e.target.value});muat()};
+$('#tb').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const n=e.target.closest('tr').dataset.n,d=data.find(x=>x.nomor===n);
+  if(a==='lihat'){$('#isi').innerHTML=Object.entries(d).map(([k,v])=>`<p><b>${esc(k)}</b>: ${esc(v)}</p>`).join('');$('#dlg').showModal();return}
+  if(e.target.dataset.yakin){await api({action:'hapus',nomor:n});muat()}else{e.target.dataset.yakin=1;e.target.textContent='Yakin hapus?'}};
+$('#csv').onclick=()=>{const k=['nomor','waktu','unit','nama','jk','lahir','nik','asal','wali','wa','email','alamat','status'];
+  const sel=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const t=[k,...saring().map(d=>k.map(x=>d[x]))].map(r=>r.map(sel).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='pendaftar-spmb.csv';a.click()};
+</script></body></html>
