@@ -18,7 +18,7 @@ body.busy::before{content:"";position:fixed;top:0;left:0;height:4px;width:40%;ba
 <form id="login" class="k r"><input name="email" type="email" placeholder="Email" required><input name="sandi" type="password" placeholder="Kata sandi" required><button>Masuk</button></form>
 <div id="app" hidden>
 <div class="r k" id="menu"><button id="mData">Data Pendaftar</button><button id="mKonten">Konten Website</button></div>
-<div id="tKonten" hidden><form id="fk" class="k"></form><div class="k"><b>Foto galeri</b><p>Hanya foto yang sudah diizinkan orang tua. Foto bisa dilihat publik.</p><input id="foto" type="file" accept="image/*"><div id="galeri" class="r"></div></div></div>
+<div id="tKonten" hidden><form id="fk" class="k"></form><div class="k"><b>Formulir SPMB</b><p>Nama, tanggal lahir, jenis kelamin, unit, dan WhatsApp selalu tampil.</p><div id="bawaan" class="r"></div><div id="isian"></div><p><button type="button" id="tambah">+ Tambah isian</button> <button type="button" id="simpanForm">Simpan formulir</button></p></div><div class="k"><b>Foto galeri</b><p>Hanya foto yang sudah diizinkan orang tua. Foto bisa dilihat publik.</p><input id="foto" type="file" accept="image/*"><div id="galeri" class="r"></div></div></div>
 <div id="tData">
 <div class="k"><b id="ringkas"></b><div class="r"><div id="pie"></div><span id="jk"></span></div><p>Pendaftar per hari (14 hari terakhir yang ada data)</p><svg id="garis" viewBox="0 0 300 80" width="100%" height="120" preserveAspectRatio="none"></svg><small id="rentang"></small></div>
 <div class="k"><div class="r"><input id="cari" placeholder="Cari nama atau nomor"><select id="fu"><option value="">Semua unit</option></select><select id="fs"><option value="">Semua status</option></select><button id="csv">Ekspor CSV</button><button id="muat">Muat ulang</button></div>
@@ -60,17 +60,17 @@ $('#muat').onclick=muat;['cari','fu','fs'].forEach(i=>$('#'+i).oninput=render);
 $('#fs').innerHTML+=ST.map(s=>`<option>${s}</option>`).join('');
 $('#tb').onchange=async e=>{const n=e.target.closest('tr').dataset.n;await api({action:'status',nomor:n,status:e.target.value});muat()};
 $('#tb').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const n=e.target.closest('tr').dataset.n,d=data.find(x=>x.nomor===n);
-  if(a==='lihat'){$('#isi').innerHTML=Object.entries(d).map(([k,v])=>`<p><b>${esc(k)}</b>: ${esc(v)}</p>`).join('');$('#dlg').showModal();return}
+  if(a==='lihat'){$('#isi').innerHTML=Object.entries({...d,tambahan:undefined,...jawaban(d)}).filter(a=>a[1]!==undefined).map(([k,v])=>`<p><b>${esc(k)}</b>: ${esc(v)}</p>`).join('');$('#dlg').showModal();return}
   if(e.target.dataset.yakin){await api({action:'hapus',nomor:n});muat()}else{e.target.dataset.yakin=1;e.target.textContent='Yakin hapus?'}};
 $('#csv').onclick=()=>{const k=['nomor','waktu','unit','nama','jk','lahir','nik','asal','wali','wa','email','alamat','status'];
   const sel=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
-  const t=[k,...saring().map(d=>k.map(x=>d[x]))].map(r=>r.map(sel).join(',')).join('\r\n');
+  const r=saring(),x2=[...new Set(r.flatMap(d=>Object.keys(jawaban(d))))];const t=[[...k,...x2],...r.map(d=>[...k.map(x=>d[x]),...x2.map(x=>jawaban(d)[x])])].map(r=>r.map(sel).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='pendaftar-spmb.csv';a.click()};
 const LABEL={ticker:'Teks berjalan',judul:'Judul beranda',slogan:'Slogan',visi:'Visi',misi:'Misi (satu per baris)',sejarah:'Sejarah (tahun | judul | cerita, satu per baris)',ketua:'Nama ketua yayasan',sambutan:'Sambutan',kontak:'Kontak di bagian bawah',wa:'Nomor WhatsApp (62...)'};
 const label=k=>LABEL[k]||k.replace(/^u_(.+)_(.+)$/,'$1: $2');
-function isiKonten(k){$('#fk').innerHTML=Object.keys(k).filter(x=>x!=='foto').map(x=>`<label>${esc(label(x))}<textarea name="${esc(x)}" rows="${/misi|sejarah|sambutan/.test(x)?5:2}">${esc(k[x])}</textarea></label>`).join('')+'<button>Simpan perubahan</button>';
+function isiKonten(k){$('#fk').innerHTML=Object.keys(k).filter(x=>x!=='foto'&&x!=='formulir').map(x=>`<label>${esc(label(x))}<textarea name="${esc(x)}" rows="${/misi|sejarah|sambutan/.test(x)?5:2}">${esc(k[x])}</textarea></label>`).join('')+'<button>Simpan perubahan</button>';
 $('#galeri').innerHTML=k.foto.map(id=>`<figure><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w300" alt="Foto galeri"><button type="button" data-id="${esc(id)}">Hapus</button></figure>`).join('')}
-async function konten(b,pesan){const j=await api(b);if(j){isiKonten(j.data);if(pesan)$('#msg').textContent=pesan}}
+async function konten(b,pesan){const j=await api(b);if(j){isiKonten(j.data);if(b.action==='kontenBaca'||b.action==='kontenForm')isiForm(j.data.formulir);if(pesan)$('#msg').textContent=pesan}}
 function buka(k){$('#tKonten').hidden=!k;$('#tData').hidden=k}
 $('#mData').onclick=()=>buka(false);
 $('#mKonten').onclick=()=>{buka(true);if(!$('#fk').innerHTML)konten({action:'kontenBaca'})};
@@ -78,4 +78,13 @@ function aturMenu(){$('#mData').hidden=peran==='humas';$('#mKonten').hidden=pera
 $('#fk').onsubmit=e=>{e.preventDefault();konten({action:'kontenSimpan',data:Object.fromEntries(new FormData(e.target))},'Tersimpan. Website ikut berubah saat dimuat ulang.')};
 $('#galeri').onclick=e=>{const id=e.target.dataset.id;if(!id)return;if(!e.target.dataset.yakin){e.target.dataset.yakin=1;e.target.textContent='Yakin?';return}konten({action:'kontenHapusFoto',id},'Foto dihapus.')};
 $('#foto').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const im=await createImageBitmap(f),s=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);$('#msg').textContent='Mengunggah…';await konten({action:'kontenFoto',base64:c.toDataURL('image/jpeg',.8).split(',')[1]},'Foto terunggah.')}catch(x){$('#msg').textContent='File ini tidak bisa dibaca sebagai foto.'}e.target.value=''};
+const BAWAAN={wali:'Nama orang tua / wali',email:'Email',nik:'NIK',asal:'Asal sekolah',alamat:'Alamat'};
+let form={sembunyi:[],tambahan:[]};
+function isiForm(o){if(!o)return;form=o;$('#bawaan').innerHTML=Object.entries(BAWAAN).map(([k,v])=>`<label><input type="checkbox" data-b="${k}" ${o.sembunyi.includes(k)?'':'checked'}> Tampilkan ${v}</label>`).join('');gambar()}
+function gambar(){$('#isian').innerHTML=form.tambahan.map((q,i)=>`<div class="r k" data-i="${i}"><input data-p="label" placeholder="Label isian" value="${esc(q.label)}"><select data-p="tipe">${[['text','Teks'],['number','Angka'],['date','Tanggal'],['pilihan','Pilihan']].map(([v,n])=>`<option value="${v}"${q.tipe===v?' selected':''}>${n}</option>`).join('')}</select><input data-p="pilihan" placeholder="Pilihan, pisahkan dengan koma" value="${esc(q.pilihan.join(', '))}"${q.tipe==='pilihan'?'':' hidden'}><label><input type="checkbox" data-p="wajib"${q.wajib?' checked':''}> Wajib</label><label><input type="checkbox" data-p="aktif"${q.aktif?' checked':''}> Tampil</label><button type="button" data-x="naik">↑</button><button type="button" data-x="buang">Buang</button></div>`).join('')}
+$('#isian').oninput=e=>{const p=e.target.dataset.p;if(!p)return;const q=form.tambahan[e.target.closest('[data-i]').dataset.i];q[p]=e.target.type==='checkbox'?e.target.checked:p==='pilihan'?e.target.value.split(','):e.target.value;if(p==='tipe')gambar()};
+$('#isian').onclick=e=>{const x=e.target.dataset.x;if(!x)return;const i=+e.target.closest('[data-i]').dataset.i,t=form.tambahan;if(x==='buang')t.splice(i,1);else if(i)[t[i-1],t[i]]=[t[i],t[i-1]];gambar()};
+$('#tambah').onclick=()=>{if(form.tambahan.length>=10){$('#msg').textContent='Maksimal 10 isian tambahan.';return}form.tambahan.push({id:'q'+Date.now(),label:'',tipe:'text',pilihan:[],wajib:false,aktif:true});gambar()};
+$('#simpanForm').onclick=()=>{form.sembunyi=[...document.querySelectorAll('[data-b]')].filter(c=>!c.checked).map(c=>c.dataset.b);konten({action:'kontenForm',data:form},'Formulir tersimpan.')};
+const jawaban=d=>{try{return JSON.parse(d.tambahan||'{}')}catch(e){return{}}};
 </script></body></html>

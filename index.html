@@ -25,6 +25,7 @@ main>div{display:none}main>div.on{display:block}footer{font-size:14px}:focus-vis
 #wa{position:fixed;right:18px;bottom:18px;z-index:3;background:#25D366;color:#08331A;border-radius:99px;padding:13px 18px;font-weight:700;text-decoration:none;animation:denyut 1.8s infinite}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}.ticker span{animation:none}.ticker{white-space:normal;text-align:center}.rv{opacity:1;transform:none}#splash{display:none}}
 h1,#kontak,#profil p{white-space:pre-line}#galeri img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+[hidden]{display:none!important}
 </style></head><body>
 <div id="splash" aria-hidden="true"><i></i><b>Wihdatul Ummah Qurrata A’yun</b></div>
 <div class="ticker"><span>Pendaftaran SPMB online: TAAM · TKIT · SDIT · SMPIT · SMAIT Qurrata A’yun</span></div>
@@ -47,11 +48,24 @@ document.querySelectorAll('main>div').forEach(d=>d.classList.toggle('on',d.id===
 document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 document.querySelectorAll('[data-u]').forEach(a=>a.onclick=()=>$('[name=unit]').value=a.dataset.u);
+function muatPdf(){return window.jspdf?Promise.resolve():new Promise((ok,gagal)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js';t.onload=ok;t.onerror=()=>{t.remove();gagal()};document.head.append(t)})}
+function tombolBukti(nomor,d,unit){
+$('#bukti')?.remove();
+const tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+const b=Object.assign(document.createElement('button'),{type:'button',id:'bukti',className:'btn',textContent:'Unduh Bukti Pendaftaran (PDF)'});
+b.onclick=async()=>{try{await muatPdf();
+const p=new window.jspdf.jsPDF(),bersih=t=>String(t||'-').replace(/[‘’]/g,"'");
+p.setFillColor(11,77,59);p.rect(0,0,210,34,'F');p.setTextColor(255);p.setFontSize(14);p.text("Yayasan Wihdatul Ummah Qurrata A'yun",15,15);p.setFontSize(11);p.text('Bukti Pendaftaran SPMB Online',15,25);
+p.setTextColor(20);p.setFontSize(16);p.text(nomor,15,50);p.setFontSize(11);let y=64;
+[['Tanggal daftar',tgl],['Nama calon murid',d.nama],['Jenis kelamin',d.jk==='L'?'Laki-laki':'Perempuan'],['Tanggal lahir',d.lahir.split('-').reverse().join('-')],['Unit tujuan',unit],['Orang tua / wali',d.wali],['No. WhatsApp',d.wa],['Status','Menunggu verifikasi']].forEach(([k,v])=>{const t=p.splitTextToSize(bersih(v),125);p.text(k,15,y);p.text(t,65,y);y+=8*t.length});
+p.setFontSize(10);p.text(p.splitTextToSize('Simpan bukti ini. Panitia akan menghubungi Anda lewat WhatsApp. Bukti ini bukan tanda diterima.',180),15,y+10);
+p.save(nomor+'.pdf')}catch(e){alert('PDF belum bisa dibuat. Catat nomor '+nomor+' atau coba lagi.')}};
+$('#s').after(b)}
 $('#f').onsubmit=async e=>{e.preventDefault();const f=e.target,s=$('#s'),b=f.querySelector('button');
 if(!API_URL){s.textContent='Mode contoh: data belum dikirim ke mana pun. Server pendaftaran belum dihubungkan.';return}
 b.disabled=true;s.textContent='Mengirim…';
 try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action:'daftar',data:Object.fromEntries(new FormData(f))})});
-const j=await r.json();if(!j.ok){s.textContent=j.pesan;b.disabled=false;return}f.reset();s.textContent='Pendaftaran terkirim. Nomor Anda: '+j.nomor}
+const j=await r.json();if(!j.ok){s.textContent=j.pesan;b.disabled=false;return}tombolBukti(j.nomor,Object.fromEntries(new FormData(f)),f.unit.selectedOptions[0].text);f.reset();s.textContent='Pendaftaran terkirim. Nomor Anda: '+j.nomor}
 catch(x){s.textContent='Pendaftaran belum terkirim. Periksa koneksi lalu coba lagi.'}b.disabled=false};
 
 const WA=''; // nomor WhatsApp panitia, contoh: 6281234567890
@@ -74,7 +88,14 @@ $('#profil ol').replaceChildren(...baris(k.sejarah).map(x=>{const[y,j,d]=x.split
 isi('#profil section:last-child p b',k.ketua);isi('#profil section:last-child p:last-child',k.sambutan);isi('#kontak',k.kontak);
 ['TAAM','TKIT','SDIT1','SDIT2','SDIT3','SMPIT','SMAIT'].forEach((u,i)=>{const c=document.querySelectorAll('#unit article')[i];c.querySelector('small').textContent=k['u_'+u+'_jenjang'];const p=c.querySelector('p');p.style.whiteSpace='pre-line';p.textContent=[k['u_'+u+'_program'],k['u_'+u+'_alamat']].filter(Boolean).join('\n')});
 $('#galeri').hidden=!k.foto.length;$('#galeri .grid').replaceChildren(...k.foto.map(id=>Object.assign(document.createElement('img'),{src:'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w900',alt:'Foto kegiatan',loading:'lazy'})));
-pasangWA(k.wa||WA)}
+pasangWA(k.wa||WA);if(k.formulir)aturForm(k.formulir)}
+let formLama='';
+function aturForm(o){const s=JSON.stringify(o);if(s===formLama)return;formLama=s;const f=$('#f');
+['wali','email','nik','asal','alamat'].forEach(n=>{const el=f.elements[n],h=o.sembunyi.includes(n);el.disabled=h;el.closest('label').hidden=h});
+f.querySelectorAll('.tambahan').forEach(e=>e.remove());
+o.tambahan.filter(q=>q.aktif).forEach(q=>{const l=buat('label',q.label+(q.wajib?' *':''));l.className='tambahan';const i=document.createElement(q.tipe==='pilihan'?'select':'input');i.name='x_'+q.id;i.required=q.wajib;
+if(q.tipe==='pilihan')['',...q.pilihan].forEach(x=>{const op=buat('option',x||'Pilih');op.value=x;i.append(op)});else{i.type=q.tipe;i.maxLength=200}
+l.append(i);f.querySelector('.grid').append(l)})}
 try{const c=localStorage.getItem('konten');if(c)terapkan(JSON.parse(c))}catch(e){}
 if(API_URL)fetch(API_URL,{method:'POST',body:'{"action":"konten"}'}).then(r=>r.json()).then(j=>{if(!j.ok||!j.data)return;terapkan(j.data);try{localStorage.setItem('konten',JSON.stringify(j.data))}catch(e){}}).catch(()=>{});
 </script></body></html>
