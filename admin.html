@@ -11,14 +11,14 @@ body.busy::before{content:"";position:fixed;top:0;left:0;height:4px;width:40%;ba
 #app:not([hidden]) .k{animation:naik .4s both}
 @keyframes geser{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@keyframes kilau{to{background-position:-200% 0}}@keyframes naik{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){*,body::before{animation:none!important}}
-#fk label{display:grid;gap:4px;margin-bottom:12px;font-weight:700}textarea{border:1px solid #CFCBBE;border-radius:10px;padding:10px;font:inherit}#galeri figure{margin:8px 0;width:140px}#galeri img{width:100%;border-radius:10px}
+#fb label,#fk label{display:grid;gap:4px;margin-bottom:12px;font-weight:700}textarea{border:1px solid #CFCBBE;border-radius:10px;padding:10px;font:inherit}#galeri figure{margin:8px 0;width:140px}#galeri img{width:100%;border-radius:10px}
 </style></head><body>
 <header><b>Dashboard SPMB</b><button id="keluar" hidden>Keluar</button></header><main>
 <p id="msg" role="status"></p>
 <form id="login" class="k r"><input name="email" type="email" placeholder="Email" required><input name="sandi" type="password" placeholder="Kata sandi" required><button>Masuk</button></form>
 <div id="app" hidden>
 <div class="r k" id="menu"><button id="mData">Data Pendaftar</button><button id="mKonten">Konten Website</button></div>
-<div id="tKonten" hidden><form id="fk" class="k"></form><div class="k"><b>Formulir SPMB</b><p>Nama, tanggal lahir, jenis kelamin, unit, dan WhatsApp selalu tampil.</p><div id="bawaan" class="r"></div><div id="isian"></div><p><button type="button" id="tambah">+ Tambah isian</button> <button type="button" id="simpanForm">Simpan formulir</button></p></div><div class="k"><b>Foto galeri</b><p>Hanya foto yang sudah diizinkan orang tua. Foto bisa dilihat publik.</p><input id="foto" type="file" accept="image/*"><div id="galeri" class="r"></div></div></div>
+<div id="tKonten" hidden><form id="fk" class="k"></form><div class="k"><b>Berita &amp; Pengumuman</b><form id="fb"><input type="hidden" name="id"><label>Judul<input name="judul" maxlength="120" required></label><label>Tanggal<input name="tanggal" type="date" required></label><label>Isi<textarea name="isi" rows="6" maxlength="2000" required></textarea></label><label>Foto (opsional)<input name="foto" type="file" accept="image/*"></label><label><span><input name="tampil" type="checkbox" checked> Tampilkan di website</span></label><button>Simpan berita</button> <button type="reset">Berita baru</button></form><div id="listBerita"></div></div><div class="k"><b>Formulir SPMB</b><p>Nama, tanggal lahir, jenis kelamin, unit, dan WhatsApp selalu tampil.</p><div id="bawaan" class="r"></div><div id="isian"></div><p><button type="button" id="tambah">+ Tambah isian</button> <button type="button" id="simpanForm">Simpan formulir</button></p></div><div class="k"><b>Foto galeri</b><p>Hanya foto yang sudah diizinkan orang tua. Foto bisa dilihat publik.</p><input id="foto" type="file" accept="image/*"><div id="galeri" class="r"></div></div></div>
 <div id="tData">
 <div class="k"><b id="ringkas"></b><div class="r"><div id="pie"></div><span id="jk"></span></div><p>Pendaftar per hari (14 hari terakhir yang ada data)</p><svg id="garis" viewBox="0 0 300 80" width="100%" height="120" preserveAspectRatio="none"></svg><small id="rentang"></small></div>
 <div class="k"><div class="r"><input id="cari" placeholder="Cari nama atau nomor"><select id="fu"><option value="">Semua unit</option></select><select id="fs"><option value="">Semua status</option></select><button id="csv">Ekspor CSV</button><button id="muat">Muat ulang</button></div>
@@ -39,7 +39,7 @@ async function api(b){
   catch(e){$('#msg').textContent='Gagal terhubung. Coba lagi.';return null}
   finally{document.body.classList.remove('busy')}
 }
-function tampil(m){$('#login').hidden=m;$('#app').hidden=$('#keluar').hidden=!m;if(!m){token='';data=[];$('#tb').innerHTML='';$('#isi').innerHTML='';$('#fk').innerHTML=$('#galeri').innerHTML='';buka(false)}}
+function tampil(m){$('#login').hidden=m;$('#app').hidden=$('#keluar').hidden=!m;if(!m){token='';data=[];$('#tb').innerHTML='';$('#isi').innerHTML='';$('#fk').innerHTML=$('#galeri').innerHTML=$('#listBerita').innerHTML='';$('#fb').reset();buka(false)}}
 async function muat(){$('#tb').innerHTML=('<tr>'+'<td><span class="sk"></span>'.repeat(6)).repeat(4);const j=await api({action:'daftarPendaftar'});if(!j){if(token)render();return}data=j.data;peran=j.peran;aturMenu();
   const u=$('#fu').value;$('#fu').innerHTML='<option value="">Semua unit</option>'+[...new Set(data.map(d=>d.unit))].map(x=>`<option>${esc(x)}</option>`).join('');$('#fu').value=u;render()}
 const saring=()=>{const q=$('#cari').value.toLowerCase(),u=$('#fu').value,s=$('#fs').value;
@@ -68,9 +68,9 @@ $('#csv').onclick=()=>{const k=['nomor','waktu','unit','nama','jk','lahir','nik'
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='pendaftar-spmb.csv';a.click()};
 const LABEL={ticker:'Teks berjalan',judul:'Judul beranda',slogan:'Slogan',visi:'Visi',misi:'Misi (satu per baris)',sejarah:'Sejarah (tahun | judul | cerita, satu per baris)',ketua:'Nama ketua yayasan',sambutan:'Sambutan',kontak:'Kontak di bagian bawah',wa:'Nomor WhatsApp (62...)'};
 const label=k=>LABEL[k]||k.replace(/^u_(.+)_(.+)$/,'$1: $2');
-function isiKonten(k){$('#fk').innerHTML=Object.keys(k).filter(x=>x!=='foto'&&x!=='formulir').map(x=>`<label>${esc(label(x))}<textarea name="${esc(x)}" rows="${/misi|sejarah|sambutan/.test(x)?5:2}">${esc(k[x])}</textarea></label>`).join('')+'<button>Simpan perubahan</button>';
+function isiKonten(k){$('#fk').innerHTML=Object.keys(k).filter(x=>x!=='foto'&&x!=='formulir'&&x!=='berita').map(x=>`<label>${esc(label(x))}<textarea name="${esc(x)}" rows="${/misi|sejarah|sambutan/.test(x)?5:2}">${esc(k[x])}</textarea></label>`).join('')+'<button>Simpan perubahan</button>';
 $('#galeri').innerHTML=k.foto.map(id=>`<figure><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w300" alt="Foto galeri"><button type="button" data-id="${esc(id)}">Hapus</button></figure>`).join('')}
-async function konten(b,pesan){const j=await api(b);if(j){isiKonten(j.data);if(b.action==='kontenBaca'||b.action==='kontenForm')isiForm(j.data.formulir);if(pesan)$('#msg').textContent=pesan}}
+async function konten(b,pesan){const j=await api(b);if(j){isiKonten(j.data);if(b.action==='kontenBaca'||b.action==='kontenForm')isiForm(j.data.formulir);isiBerita(j.semuaBerita||[]);if(pesan)$('#msg').textContent=pesan}}
 function buka(k){$('#tKonten').hidden=!k;$('#tData').hidden=k}
 $('#mData').onclick=()=>buka(false);
 $('#mKonten').onclick=()=>{buka(true);if(!$('#fk').innerHTML)konten({action:'kontenBaca'})};
@@ -94,4 +94,16 @@ p.setFillColor(11,77,59);p.rect(0,0,210,34,'F');p.setTextColor(255);p.setFontSiz
 p.setTextColor(20);p.setFontSize(16);p.text(d.nomor,15,50);p.setFontSize(11);let y=64;
 [['Tanggal daftar',tgl(d.waktu)],['Nama calon murid',d.nama],['Jenis kelamin',{L:'Laki-laki',P:'Perempuan'}[d.jk]],['Tanggal lahir',tgl(d.lahir)],['Unit tujuan',d.unit],['Orang tua / wali',d.wali],['No. WhatsApp',d.wa],...Object.entries(jawaban(d)),['Status',d.status]].forEach(([k,v])=>{const t=p.splitTextToSize(bersih(v),125),j=p.splitTextToSize(bersih(k),46);if(y>265){p.addPage();y=20}p.text(j,15,y);p.text(t,65,y);y+=8*Math.max(t.length,j.length)});
 p.save(d.nomor+'.pdf')}catch(e){$('#msg').textContent='PDF belum bisa dibuat. Coba lagi.';$('#dlg').close()}};return b}
+let berita=[];
+function isiBerita(l){berita=l;$('#listBerita').innerHTML=l.map(b=>`<div class="r" data-id="${esc(b.id)}"><span>${esc(b.tanggal)} · ${esc(b.judul)}${b.tampil?'':' (draf)'}</span><button type="button" data-a="ubah">Ubah</button><button type="button" data-a="buang">Hapus</button></div>`).join('')}
+async function kompres(f){const im=await createImageBitmap(f),s=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8).split(',')[1]}
+$('#fb').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,file=f.foto.files[0];let base64='';
+if(file)try{base64=await kompres(file)}catch(x){$('#msg').textContent='File ini tidak bisa dibaca sebagai foto.';return}
+const j=await api({action:'kontenBerita',id:f.id.value,base64,data:{judul:f.judul.value,tanggal:f.tanggal.value,isi:f.isi.value,tampil:f.tampil.checked}});
+if(j){e.target.reset();f.id.value='';isiBerita(j.semuaBerita);$('#msg').textContent='Berita tersimpan.'}};
+$('#fb').onreset=()=>{$('#fb').elements.id.value=''};
+$('#listBerita').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('[data-id]').dataset.id,b=berita.find(x=>x.id===id),f=$('#fb').elements;
+if(a==='ubah'){f.id.value=id;f.judul.value=b.judul;f.tanggal.value=b.tanggal;f.isi.value=b.isi;f.tampil.checked=!!b.tampil;$('#fb').scrollIntoView();return}
+if(!e.target.dataset.yakin){e.target.dataset.yakin=1;e.target.textContent='Yakin?';return}
+const j=await api({action:'kontenHapusBerita',id});if(j){$('#fb').reset();isiBerita(j.semuaBerita)}};
 </script></body></html>
