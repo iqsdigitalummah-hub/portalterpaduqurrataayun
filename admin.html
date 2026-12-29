@@ -5,6 +5,12 @@ main{padding:16px;max-width:1100px;margin:auto}.k{background:#fff;border:1px sol
 input,select,button{min-height:44px;border:1px solid #CFCBBE;border-radius:10px;padding:0 12px;font:inherit;background:#fff}button{background:#D4AF37;border:0;font-weight:700;cursor:pointer}
 .r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.t{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid #E7E2D3;white-space:nowrap}
 #pie{width:90px;height:90px;border-radius:50%}[hidden]{display:none!important}
+
+body.busy::before{content:"";position:fixed;top:0;left:0;height:4px;width:40%;background:#D4AF37;z-index:9;animation:geser 1s ease-in-out infinite}body.busy button{pointer-events:none;opacity:.6}
+.sk{display:block;height:16px;border-radius:6px;background:linear-gradient(90deg,#eee 25%,#ddd 50%,#eee 75%) 0 0/200% 100%;animation:kilau 1.2s linear infinite}
+#app:not([hidden]) .k{animation:naik .4s both}
+@keyframes geser{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@keyframes kilau{to{background-position:-200% 0}}@keyframes naik{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){*,body::before{animation:none!important}}
 </style></head><body>
 <header><b>Dashboard SPMB</b><button id="keluar" hidden>Keluar</button></header><main>
 <p id="msg" role="status"></p>
@@ -22,13 +28,14 @@ let token='',data=[],peran='';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function api(b){
   if(!API_URL){$('#msg').textContent='API_URL belum diisi.';return null}
-  $('#msg').textContent='Memproses…';
+  $('#msg').textContent='Memproses…';document.body.classList.add('busy');
   try{const j=await(await fetch(API_URL,{method:'POST',body:JSON.stringify({token,...b})})).json();
     $('#msg').textContent=j.ok?'':j.pesan;if(j.keluar)tampil(false);return j.ok?j:null}
   catch(e){$('#msg').textContent='Gagal terhubung. Coba lagi.';return null}
+  finally{document.body.classList.remove('busy')}
 }
 function tampil(m){$('#login').hidden=m;$('#app').hidden=$('#keluar').hidden=!m;if(!m){token='';data=[];$('#tb').innerHTML='';$('#isi').innerHTML=''}}
-async function muat(){const j=await api({action:'daftarPendaftar'});if(!j)return;data=j.data;peran=j.peran;
+async function muat(){$('#tb').innerHTML=('<tr>'+'<td><span class="sk"></span>'.repeat(6)).repeat(4);const j=await api({action:'daftarPendaftar'});if(!j){if(token)render();return}data=j.data;peran=j.peran;
   const u=$('#fu').value;$('#fu').innerHTML='<option value="">Semua unit</option>'+[...new Set(data.map(d=>d.unit))].map(x=>`<option>${esc(x)}</option>`).join('');$('#fu').value=u;render()}
 const saring=()=>{const q=$('#cari').value.toLowerCase(),u=$('#fu').value,s=$('#fs').value;
   return data.filter(d=>(d.nama+d.nomor).toLowerCase().includes(q)&&(!u||d.unit===u)&&(!s||d.status===s))};
