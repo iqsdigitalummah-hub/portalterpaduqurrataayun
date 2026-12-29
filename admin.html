@@ -28,7 +28,7 @@ header{position:sticky;top:0;z-index:5;gap:12px;justify-content:flex-start}heade
 <div id="tKonten"><form id="fk" class="k" data-p="teks"></form><div class="k" data-p="berita"><b>Berita &amp; Pengumuman</b><form id="fb"><input type="hidden" name="id"><label>Judul<input name="judul" maxlength="120" required></label><label>Tanggal<input name="tanggal" type="date" required></label><label>Isi<textarea name="isi" rows="6" maxlength="2000" required></textarea></label><label>Foto (opsional)<input name="foto" type="file" accept="image/*"></label><label><span><input name="tampil" type="checkbox" checked> Tampilkan di website</span></label><button>Simpan berita</button> <button type="reset">Berita baru</button></form><div id="listBerita"></div></div><div class="k" data-p="formulir"><b>Formulir SPMB</b><p>Nama, tanggal lahir, jenis kelamin, unit, dan WhatsApp selalu tampil.</p><div id="bawaan" class="r"></div><div id="isian"></div><p><button type="button" id="tambah">+ Tambah isian</button> <button type="button" id="simpanForm">Simpan formulir</button></p></div><div class="k" data-p="galeri"><b>Foto galeri</b><p>Hanya foto yang sudah diizinkan orang tua. Foto bisa dilihat publik.</p><input id="foto" type="file" accept="image/*"><div id="galeri" class="r"></div></div></div>
 <div id="tData">
 <div class="k" data-p="ringkas"><div id="ringkas"></div><div class="r"><div id="pie"></div><span id="jk"></span></div><p>Pendaftar per hari (14 hari terakhir yang ada data)</p><svg id="garis" viewBox="0 0 300 80" width="100%" height="120" preserveAspectRatio="none"></svg><small id="rentang"></small></div>
-<div class="k" data-p="daftar"><div class="r"><input id="cari" placeholder="Cari nama atau nomor"><select id="fu"><option value="">Semua unit</option></select><select id="fs"><option value="">Semua status</option></select><button id="csv">Ekspor CSV</button><button id="muat">Muat ulang</button></div>
+<div class="k" data-p="pesan"><b>Pesan Masuk</b><div id="listPesan"></div></div><div class="k" data-p="daftar"><div class="r"><input id="cari" placeholder="Cari nama atau nomor"><select id="fu"><option value="">Semua unit</option></select><select id="fs"><option value="">Semua status</option></select><button id="csv">Ekspor CSV</button><button id="muat">Muat ulang</button></div>
 <div class="t"><table><thead><tr><th>Nomor<th>Nama<th>Unit<th>WhatsApp<th>Status<th>Aksi</tr></thead><tbody id="tb"></tbody></table></div></div>
 </div>
 </div>
@@ -47,7 +47,7 @@ async function api(b){
   catch(e){$('#msg').textContent='Gagal terhubung. Coba lagi.';return null}
   finally{document.body.classList.remove('busy')}
 }
-function tampil(m){$('#ham').hidden=!m;$('#login').hidden=m;$('#app').hidden=$('#keluar').hidden=!m;if(!m){token='';data=[];$('#tb').innerHTML='';$('#isi').innerHTML='';$('#fk').innerHTML=$('#galeri').innerHTML=$('#listBerita').innerHTML='';$('#fb').reset();peran='';buka('ringkas')}}
+function tampil(m){$('#ham').hidden=!m;$('#login').hidden=m;$('#app').hidden=$('#keluar').hidden=!m;if(!m){token='';data=[];$('#tb').innerHTML='';$('#isi').innerHTML='';$('#fk').innerHTML=$('#galeri').innerHTML=$('#listBerita').innerHTML='';$('#fb').reset();$('#listPesan').innerHTML='';peran='';buka('ringkas')}}
 async function muat(){$('#tb').innerHTML=('<tr>'+'<td><span class="sk"></span>'.repeat(6)).repeat(4);const j=await api({action:'daftarPendaftar'});if(!j){if(token)render();return}data=j.data;peran=j.peran;aturMenu();
   const u=$('#fu').value;$('#fu').innerHTML='<option value="">Semua unit</option>'+[...new Set(data.map(d=>d.unit))].map(x=>`<option>${esc(x)}</option>`).join('');$('#fu').value=u;render()}
 const saring=()=>{const q=$('#cari').value.toLowerCase(),u=$('#fu').value,s=$('#fs').value;
@@ -74,20 +74,20 @@ $('#csv').onclick=()=>{const k=['nomor','waktu','unit','nama','jk','lahir','nik'
   const sel=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
   const r=saring(),x2=[...new Set(r.flatMap(d=>Object.keys(jawaban(d))))];const t=[[...k,...x2],...r.map(d=>[...k.map(x=>d[x]),...x2.map(x=>jawaban(d)[x])])].map(r=>r.map(sel).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='pendaftar-spmb.csv';a.click()};
-const LABEL={ticker:'Teks berjalan',judul:'Judul beranda',slogan:'Slogan',visi:'Visi',misi:'Misi (satu per baris)',sejarah:'Sejarah (tahun | judul | cerita, satu per baris)',ketua:'Nama ketua yayasan',sambutan:'Sambutan',kontak:'Kontak di bagian bawah',wa:'Nomor WhatsApp (62...)'};
+const LABEL={ticker:'Teks berjalan',judul:'Judul beranda',slogan:'Slogan',visi:'Visi',misi:'Misi (satu per baris)',sejarah:'Sejarah (tahun | judul | cerita, satu per baris)',ketua:'Nama ketua yayasan',sambutan:'Sambutan',kontak:'Kontak di bagian bawah',wa:'Nomor WhatsApp (62...)',peta:'Alamat untuk peta di halaman Kontak'};
 const label=k=>LABEL[k]||k.replace(/^u_(.+)_(.+)$/,'$1: $2');
 function isiKonten(k){$('#fk').innerHTML=Object.entries(GRUP).map(([g,cek])=>{const ks=Object.keys(k).filter(x=>!['foto','formulir','berita'].includes(x)&&cek(x));const f=x=>`<label>${esc(label(x))}<textarea name="${esc(x)}" rows="${/misi|sejarah|sambutan/.test(x)?5:2}">${esc(k[x])}</textarea></label>`;return `<div data-g="${g}">`+(g==='unit'?[...new Set(ks.map(x=>x.split('_')[1]))].map(u=>`<details><summary>${u}</summary>${ks.filter(x=>x.split('_')[1]===u).map(f).join('')}</details>`).join(''):ks.map(f).join(''))+'</div>'}).join('')+'<button class="simpan">Simpan perubahan</button>';grup();
 $('#galeri').innerHTML=k.foto.map(id=>`<figure><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w300" alt="Foto galeri"><button type="button" data-id="${esc(id)}">Hapus</button></figure>`).join('')}
 async function konten(b,pesan){const j=await api(b);if(j){isiKonten(j.data);if(b.action==='kontenBaca'||b.action==='kontenForm')isiForm(j.data.formulir);isiBerita(j.semuaBerita||[]);if(pesan)$('#msg').textContent=pesan}}
-const GRUP={beranda:x=>['ticker','judul','slogan'].includes(x),profil:x=>['visi','misi','sejarah','ketua','sambutan'].includes(x),unit:x=>x.startsWith('u_'),kontak:x=>['kontak','wa'].includes(x)};
-const MENU=[['ringkas','Ringkasan','d'],['daftar','Data Pendaftar','d'],['beranda','Beranda','k'],['profil','Profil Yayasan','k'],['unit','Unit Pendidikan','k'],['kontak','Kontak','k'],['berita','Berita','k'],['galeri','Galeri Foto','k'],['formulir','Formulir SPMB','k']];
+const GRUP_KONTAK=['kontak','wa','peta'];const GRUP={beranda:x=>['ticker','judul','slogan'].includes(x),profil:x=>['visi','misi','sejarah','ketua','sambutan'].includes(x),unit:x=>x.startsWith('u_'),kontak:x=>GRUP_KONTAK.includes(x)};
+const MENU=[['ringkas','Ringkasan','d'],['daftar','Data Pendaftar','d'],['pesan','Pesan Masuk','d'],['beranda','Beranda','k'],['profil','Profil Yayasan','k'],['unit','Unit Pendidikan','k'],['kontak','Kontak','k'],['berita','Berita','k'],['galeri','Galeri Foto','k'],['formulir','Formulir SPMB','k']];
 let aktif='ringkas';
 const bisa=t=>peran==='super'||!peran||(t==='d'?peran==='ppdb':peran==='humas');
 function grup(){document.querySelectorAll('[data-g]').forEach(e=>e.hidden=e.dataset.g!==aktif)}
 function buka(p){aktif=p;const m=MENU.find(x=>x[0]===p),panel=GRUP[p]?'teks':p;
 document.querySelectorAll('[data-p]').forEach(e=>e.hidden=e.dataset.p!==panel);grup();
 $('#menu').innerHTML=MENU.filter(x=>bisa(x[2])).map((x,i,a)=>(!i||a[i-1][2]!==x[2]?`<small>${x[2]==='d'?'SPMB':'WEBSITE'}</small>`:'')+`<button type="button" data-m="${x[0]}"${x[0]===p?' aria-current="page"':''}>${x[1]}</button>`).join('');
-$('#menu').classList.remove('buka');if(m[2]==='k'&&token&&!$('#fk').innerHTML)konten({action:'kontenBaca'})}
+$('#menu').classList.remove('buka');if(p==='pesan'&&token)pesan({action:'pesanDaftar'});if(m[2]==='k'&&token&&!$('#fk').innerHTML)konten({action:'kontenBaca'})}
 function aturMenu(){const m=MENU.find(x=>x[0]===aktif);buka(bisa(m[2])?aktif:MENU.find(x=>bisa(x[2]))[0])}
 $('#menu').onclick=e=>{const p=e.target.dataset.m;if(p)buka(p)};$('#ham').onclick=()=>$('#menu').classList.toggle('buka');buka('ringkas');
 let diam;['click','keydown','input'].forEach(n=>addEventListener(n,()=>{clearTimeout(diam);diam=setTimeout(()=>{if(token){api({action:'logout'});tampil(false);$('#msg').textContent='Keluar otomatis karena 30 menit tidak aktif.'}},1800000)}));
@@ -122,4 +122,7 @@ $('#listBerita').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const
 if(a==='ubah'){f.id.value=id;f.judul.value=b.judul;f.tanggal.value=b.tanggal;f.isi.value=b.isi;f.tampil.checked=!!b.tampil;$('#fb').scrollIntoView();return}
 if(!e.target.dataset.yakin){e.target.dataset.yakin=1;e.target.textContent='Yakin?';return}
 const j=await api({action:'kontenHapusBerita',id});if(j){$('#fb').reset();isiBerita(j.semuaBerita)}};
+async function pesan(b){const j=await api(b);if(!j)return;
+$('#listPesan').innerHTML=j.data.map(m=>`<div class="k" data-id="${esc(m.id)}"><b>${esc(m.nama)}</b> · ${esc(m.unit||'Yayasan')} · ${esc(m.waktu)} · ${esc(m.status)}<p style="white-space:pre-line">${esc(m.pesan)}</p><div class="r"><a href="https://wa.me/${esc(m.wa.replace(/\D/g,'').replace(/^0/,'62'))}" target="_blank" rel="noopener">Balas via WhatsApp</a>${m.status==='Dijawab'?'':'<button data-a="pesanSelesai">Tandai dijawab</button>'}${j.peran==='super'?'<button data-a="pesanHapus">Hapus</button>':''}</div></div>`).join('')||'<p>Belum ada pesan.</p>'}
+$('#listPesan').onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a==='pesanHapus'&&!e.target.dataset.yakin){e.target.dataset.yakin=1;e.target.textContent='Yakin?';return}pesan({action:a,id:e.target.closest('[data-id]').dataset.id})};
 </script></body></html>
