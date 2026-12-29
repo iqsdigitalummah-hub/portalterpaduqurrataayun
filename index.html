@@ -49,7 +49,7 @@ document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+p?a.setAttribute('ari
 addEventListener('hashchange',route);route();
 document.querySelectorAll('[data-u]').forEach(a=>a.onclick=()=>$('[name=unit]').value=a.dataset.u);
 function muatPdf(){return window.jspdf?Promise.resolve():new Promise((ok,gagal)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js';t.onload=ok;t.onerror=()=>{t.remove();gagal()};document.head.append(t)})}
-function tombolBukti(nomor,d,unit){
+function tombolBukti(nomor,d,unit,ekstra){
 $('#bukti')?.remove();
 const tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
 const b=Object.assign(document.createElement('button'),{type:'button',id:'bukti',className:'btn',textContent:'Unduh Bukti Pendaftaran (PDF)'});
@@ -57,7 +57,7 @@ b.onclick=async()=>{try{await muatPdf();
 const p=new window.jspdf.jsPDF(),bersih=t=>String(t||'-').replace(/[‘’]/g,"'");
 p.setFillColor(11,77,59);p.rect(0,0,210,34,'F');p.setTextColor(255);p.setFontSize(14);p.text("Yayasan Wihdatul Ummah Qurrata A'yun",15,15);p.setFontSize(11);p.text('Bukti Pendaftaran SPMB Online',15,25);
 p.setTextColor(20);p.setFontSize(16);p.text(nomor,15,50);p.setFontSize(11);let y=64;
-[['Tanggal daftar',tgl],['Nama calon murid',d.nama],['Jenis kelamin',d.jk==='L'?'Laki-laki':'Perempuan'],['Tanggal lahir',d.lahir.split('-').reverse().join('-')],['Unit tujuan',unit],['Orang tua / wali',d.wali],['No. WhatsApp',d.wa],['Status','Menunggu verifikasi']].forEach(([k,v])=>{const t=p.splitTextToSize(bersih(v),125);p.text(k,15,y);p.text(t,65,y);y+=8*t.length});
+[['Tanggal daftar',tgl],['Nama calon murid',d.nama],['Jenis kelamin',d.jk==='L'?'Laki-laki':'Perempuan'],['Tanggal lahir',d.lahir.split('-').reverse().join('-')],['Unit tujuan',unit],['Orang tua / wali',d.wali],['No. WhatsApp',d.wa],...ekstra,['Status','Menunggu verifikasi']].forEach(([k,v])=>{const t=p.splitTextToSize(bersih(v),125),j=p.splitTextToSize(bersih(k),46);if(y>265){p.addPage();y=20}p.text(j,15,y);p.text(t,65,y);y+=8*Math.max(t.length,j.length)});
 p.setFontSize(10);p.text(p.splitTextToSize('Simpan bukti ini. Panitia akan menghubungi Anda lewat WhatsApp. Bukti ini bukan tanda diterima.',180),15,y+10);
 p.save(nomor+'.pdf')}catch(e){alert('PDF belum bisa dibuat. Catat nomor '+nomor+' atau coba lagi.')}};
 $('#s').after(b)}
@@ -65,7 +65,7 @@ $('#f').onsubmit=async e=>{e.preventDefault();const f=e.target,s=$('#s'),b=f.que
 if(!API_URL){s.textContent='Mode contoh: data belum dikirim ke mana pun. Server pendaftaran belum dihubungkan.';return}
 b.disabled=true;s.textContent='Mengirim…';
 try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action:'daftar',data:Object.fromEntries(new FormData(f))})});
-const j=await r.json();if(!j.ok){s.textContent=j.pesan;b.disabled=false;return}tombolBukti(j.nomor,Object.fromEntries(new FormData(f)),f.unit.selectedOptions[0].text);f.reset();s.textContent='Pendaftaran terkirim. Nomor Anda: '+j.nomor}
+const j=await r.json();if(!j.ok){s.textContent=j.pesan;b.disabled=false;return}tombolBukti(j.nomor,Object.fromEntries(new FormData(f)),f.unit.selectedOptions[0].text,[...f.querySelectorAll('.tambahan')].map(l=>[l.firstChild.textContent.replace(/ \*$/,''),l.lastChild.value]).filter(a=>a[1]));f.reset();s.textContent='Pendaftaran terkirim. Nomor Anda: '+j.nomor}
 catch(x){s.textContent='Pendaftaran belum terkirim. Periksa koneksi lalu coba lagi.'}b.disabled=false};
 
 const WA=''; // nomor WhatsApp panitia, contoh: 6281234567890

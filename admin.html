@@ -60,7 +60,7 @@ $('#muat').onclick=muat;['cari','fu','fs'].forEach(i=>$('#'+i).oninput=render);
 $('#fs').innerHTML+=ST.map(s=>`<option>${s}</option>`).join('');
 $('#tb').onchange=async e=>{const n=e.target.closest('tr').dataset.n;await api({action:'status',nomor:n,status:e.target.value});muat()};
 $('#tb').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const n=e.target.closest('tr').dataset.n,d=data.find(x=>x.nomor===n);
-  if(a==='lihat'){$('#isi').innerHTML=Object.entries({...d,tambahan:undefined,...jawaban(d)}).filter(a=>a[1]!==undefined).map(([k,v])=>`<p><b>${esc(k)}</b>: ${esc(v)}</p>`).join('');$('#dlg').showModal();return}
+  if(a==='lihat'){$('#isi').innerHTML=Object.entries({...d,tambahan:undefined,...jawaban(d)}).filter(a=>a[1]!==undefined).map(([k,v])=>`<p><b>${esc(k)}</b>: ${esc(v)}</p>`).join('');$('#isi').append(tombolCetak(d));$('#dlg').showModal();return}
   if(e.target.dataset.yakin){await api({action:'hapus',nomor:n});muat()}else{e.target.dataset.yakin=1;e.target.textContent='Yakin hapus?'}};
 $('#csv').onclick=()=>{const k=['nomor','waktu','unit','nama','jk','lahir','nik','asal','wali','wa','email','alamat','status'];
   const sel=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
@@ -87,4 +87,11 @@ $('#isian').onclick=e=>{const x=e.target.dataset.x;if(!x)return;const i=+e.targe
 $('#tambah').onclick=()=>{if(form.tambahan.length>=10){$('#msg').textContent='Maksimal 10 isian tambahan.';return}form.tambahan.push({id:'q'+Date.now(),label:'',tipe:'text',pilihan:[],wajib:false,aktif:true});gambar()};
 $('#simpanForm').onclick=()=>{form.sembunyi=[...document.querySelectorAll('[data-b]')].filter(c=>!c.checked).map(c=>c.dataset.b);konten({action:'kontenForm',data:form},'Formulir tersimpan.')};
 const jawaban=d=>{try{return JSON.parse(d.tambahan||'{}')}catch(e){return{}}};
+function muatPdf(){return window.jspdf?Promise.resolve():new Promise((ok,gagal)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js';t.onload=ok;t.onerror=()=>{t.remove();gagal()};document.head.append(t)})}
+function tombolCetak(d){const b=Object.assign(document.createElement('button'),{type:'button',textContent:'Cetak ulang bukti (PDF)'});
+b.onclick=async()=>{try{await muatPdf();const p=new window.jspdf.jsPDF(),bersih=t=>String(t||'-').replace(/[‘’]/g,"'"),tgl=t=>String(t).slice(0,10).split('-').reverse().join('-');
+p.setFillColor(11,77,59);p.rect(0,0,210,34,'F');p.setTextColor(255);p.setFontSize(14);p.text("Yayasan Wihdatul Ummah Qurrata A'yun",15,15);p.setFontSize(11);p.text('Bukti Pendaftaran SPMB Online',15,25);
+p.setTextColor(20);p.setFontSize(16);p.text(d.nomor,15,50);p.setFontSize(11);let y=64;
+[['Tanggal daftar',tgl(d.waktu)],['Nama calon murid',d.nama],['Jenis kelamin',{L:'Laki-laki',P:'Perempuan'}[d.jk]],['Tanggal lahir',tgl(d.lahir)],['Unit tujuan',d.unit],['Orang tua / wali',d.wali],['No. WhatsApp',d.wa],...Object.entries(jawaban(d)),['Status',d.status]].forEach(([k,v])=>{const t=p.splitTextToSize(bersih(v),125),j=p.splitTextToSize(bersih(k),46);if(y>265){p.addPage();y=20}p.text(j,15,y);p.text(t,65,y);y+=8*Math.max(t.length,j.length)});
+p.save(d.nomor+'.pdf')}catch(e){$('#msg').textContent='PDF belum bisa dibuat. Coba lagi.';$('#dlg').close()}};return b}
 </script></body></html>
